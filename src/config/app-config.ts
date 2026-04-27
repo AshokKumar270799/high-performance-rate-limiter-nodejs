@@ -1,3 +1,5 @@
+import { availableParallelism } from "node:os";
+
 import type { RateLimitAlgorithm } from "../core/strategy-factory";
 
 const SUPPORTED_ALGORITHMS: RateLimitAlgorithm[] = [
@@ -31,5 +33,9 @@ export const appConfig = {
     algorithm: parseAlgorithm(process.env.RATE_LIMIT_STRATEGY),
     limit: parseNumber(process.env.RATE_LIMIT_LIMIT, 100),
     windowMs: parseNumber(process.env.RATE_LIMIT_WINDOW_MS, 60_000),
+  },
+  runtime: {
+    enableCluster: process.env.ENABLE_CLUSTER !== "false",
+    workerCount: parseNumber(process.env.WORKER_COUNT, availableParallelism()),
   },
 };
