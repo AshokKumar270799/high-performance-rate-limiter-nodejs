@@ -6,6 +6,7 @@
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc --project tsconfig.json",
+    "benchmark": "npm run build && node dist/utils/benchmark.js",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "test": "npm run build && node --test dist/tests/**/*.test.js"
