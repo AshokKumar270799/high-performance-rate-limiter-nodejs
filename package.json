@@ -1,0 +1,40 @@
+{
+  "name": "high-performance-rate-limiter-nodejs",
+  "version": "1.0.0",
+  "description": "A high-performance, scalable rate limiter built in Node.js, implementing multiple algorithms (Token Bucket, Sliding Window, Fixed Window) with a focus on low latency, high throughput, and production-grade system design.",
+  "type": "commonjs",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "test": "node --test dist/tests/**/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AshokKumar270799/high-performance-rate-limiter-nodejs.git"
+  },
+  "keywords": [
+    "rate-limiter",
+    "nodejs",
+    "express",
+    "redis"
+  ],
+  "author": "Ashok Kumar",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/AshokKumar270799/high-performance-rate-limiter-nodejs/issues"
+  },
+  "homepage": "https://github.com/AshokKumar270799/high-performance-rate-limiter-nodejs#readme",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "redis": "^5.12.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.6.0",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.3"
+  }
+}
