@@ -11,15 +11,18 @@ export class FixedWindowStrategy implements RateLimitStrategy {
   public async consume(context: RateLimitRequestContext): Promise<RateLimitDecision> {
     const now = context.now ?? Date.now();
     const windowStart = now - (now % context.windowMs);
-    const resetAt = windowStart + context.windowMs;
     const key = `rate-limit:${this.algorithm}:${context.identifier}:${windowStart}`;
     const client = getRedisClient();
-
-    const current = await client.incr(key);
-
-    if (current === 1) {
-      await client.pExpire(key, context.windowMs);
-    }
+    const [_, current, ttl] = (await client
+      .multi()
+      .set(key, "0", {
+        PX: context.windowMs,
+        NX: true,
+      })
+      .incr(key)
+      .pTTL(key)
+      .exec()) as unknown as [string | null, number, number];
+    const resetAt = ttl > 0 ? now + ttl : windowStart + context.windowMs;
 
     return {
       allowed: current <= context.limit,

@@ -15,10 +15,11 @@ export class SlidingWindowStrategy implements RateLimitStrategy {
     const windowStart = now - context.windowMs;
     const key = `rate-limit:${this.algorithm}:${context.identifier}`;
     const client = getRedisClient();
-
-    await client.zRemRangeByScore(key, 0, windowStart);
-
-    const current = await client.zCard(key);
+    const [, current] = (await client
+      .multi()
+      .zRemRangeByScore(key, 0, windowStart)
+      .zCard(key)
+      .exec()) as unknown as [number, number];
 
     if (current >= context.limit) {
       const oldest = await client.zRangeWithScores(key, 0, 0);
@@ -34,11 +35,14 @@ export class SlidingWindowStrategy implements RateLimitStrategy {
       };
     }
 
-    await client.zAdd(key, {
-      score: now,
-      value: `${now}:${randomUUID()}`,
-    });
-    await client.pExpire(key, context.windowMs);
+    await client
+      .multi()
+      .zAdd(key, {
+        score: now,
+        value: `${now}:${randomUUID()}`,
+      })
+      .pExpire(key, context.windowMs)
+      .exec();
 
     return {
       allowed: true,

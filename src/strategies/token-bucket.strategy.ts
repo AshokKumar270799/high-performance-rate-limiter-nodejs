@@ -28,11 +28,14 @@ export class TokenBucketStrategy implements RateLimitStrategy {
     const missingTokens = allowed ? 0 : 1 - replenishedTokens;
     const retryAfterMs = missingTokens > 0 ? Math.ceil(missingTokens / refillRatePerMs) : 0;
 
-    await client.hSet(key, {
-      tokens: nextTokens.toFixed(6),
-      updatedAt: now.toString(),
-    });
-    await client.pExpire(key, context.windowMs);
+    await client
+      .multi()
+      .hSet(key, {
+        tokens: nextTokens.toFixed(6),
+        updatedAt: now.toString(),
+      })
+      .pExpire(key, context.windowMs)
+      .exec();
 
     return {
       allowed,
