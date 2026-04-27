@@ -1,14 +1,11 @@
+import { appConfig } from "../config/app-config";
 import express from "express";
 
 import { createRateLimiter } from "../middleware/rate-limiter.middleware";
 
 export const createApp = () => {
   const app = express();
-  const rateLimiter = createRateLimiter({
-    algorithm: "fixed-window",
-    limit: 100,
-    windowMs: 60_000,
-  });
+  const rateLimiter = createRateLimiter(appConfig.rateLimit);
 
   app.get("/health", (_request, response) => {
     response.status(200).json({

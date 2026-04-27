@@ -1,12 +1,14 @@
 import { createClient } from "redis";
 
+import { appConfig } from "./app-config";
+
 type AppRedisClient = ReturnType<typeof createClient>;
 
 let redisClient: AppRedisClient | undefined;
 
 const createRedisConnection = () => {
   const client = createClient({
-    url: process.env.REDIS_URL ?? "redis://127.0.0.1:6379",
+    url: appConfig.redisUrl,
   });
 
   client.on("error", (error) => {
