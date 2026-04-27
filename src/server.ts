@@ -1,10 +1,11 @@
 import cluster from "node:cluster";
+import type { Server } from "node:http";
 
 import "dotenv/config";
 
 import { appConfig } from "./config/app-config";
 import { createApp } from "./core/app";
-import { connectRedis } from "./config/redis";
+import { connectRedis, disconnectRedis } from "./config/redis";
 import { logger } from "./utils/logger";
 
 const startWorker = async () => {
@@ -12,12 +13,26 @@ const startWorker = async () => {
 
   await connectRedis();
 
-  app.listen(appConfig.port, () => {
+  const server = app.listen(appConfig.port, () => {
     logger.info("Worker started", {
       pid: process.pid,
       port: appConfig.port,
     });
   });
+
+  const shutdown = async (signal: string) => {
+    logger.warn("Worker shutdown requested", {
+      pid: process.pid,
+      signal,
+    });
+
+    server.close(async () => {
+      await disconnectRedis();
+      process.exit(0);
+    });
+  };
+
+  registerShutdownHandlers(server, shutdown);
 };
 
 const startCluster = () => {
@@ -37,6 +52,34 @@ const startCluster = () => {
       signal,
     });
     cluster.fork();
+  });
+};
+
+const registerShutdownHandlers = (
+  server: Server,
+  shutdown: (signal: string) => Promise<void>,
+) => {
+  const createHandler = (signal: string) => {
+    let isShuttingDown = false;
+
+    return async () => {
+      if (isShuttingDown) {
+        return;
+      }
+
+      isShuttingDown = true;
+      await shutdown(signal);
+    };
+  };
+
+  const sigintHandler = createHandler("SIGINT");
+  const sigtermHandler = createHandler("SIGTERM");
+
+  process.on("SIGINT", sigintHandler);
+  process.on("SIGTERM", sigtermHandler);
+  server.on("close", () => {
+    process.off("SIGINT", sigintHandler);
+    process.off("SIGTERM", sigtermHandler);
   });
 };
 

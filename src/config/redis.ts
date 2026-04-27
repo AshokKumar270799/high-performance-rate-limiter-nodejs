@@ -45,3 +45,10 @@ export const connectRedis = async () => {
 
   return client;
 };
+
+export const disconnectRedis = async () => {
+  if (redisClient?.isOpen) {
+    await redisClient.quit();
+    logger.info("Redis client disconnected");
+  }
+};
