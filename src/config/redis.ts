@@ -1,6 +1,7 @@
 import { createClient } from "redis";
 
 import { appConfig } from "./app-config";
+import { logger } from "../utils/logger";
 
 type AppRedisClient = ReturnType<typeof createClient>;
 
@@ -12,11 +13,13 @@ const createRedisConnection = () => {
   });
 
   client.on("error", (error) => {
-    console.error("Redis client error", error);
+    logger.error("Redis client error", {
+      error: error instanceof Error ? error.message : String(error),
+    });
   });
 
   client.on("reconnecting", () => {
-    console.warn("Redis client reconnecting");
+    logger.warn("Redis client reconnecting");
   });
 
   return client;
@@ -35,6 +38,9 @@ export const connectRedis = async () => {
 
   if (!client.isOpen) {
     await client.connect();
+    logger.info("Redis client connected", {
+      url: appConfig.redisUrl,
+    });
   }
 
   return client;

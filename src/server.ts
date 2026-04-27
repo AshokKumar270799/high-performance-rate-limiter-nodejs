@@ -5,6 +5,7 @@ import "dotenv/config";
 import { appConfig } from "./config/app-config";
 import { createApp } from "./core/app";
 import { connectRedis } from "./config/redis";
+import { logger } from "./utils/logger";
 
 const startWorker = async () => {
   const app = createApp();
@@ -12,7 +13,10 @@ const startWorker = async () => {
   await connectRedis();
 
   app.listen(appConfig.port, () => {
-    console.log(`Worker ${process.pid} listening on port ${appConfig.port}`);
+    logger.info("Worker started", {
+      pid: process.pid,
+      port: appConfig.port,
+    });
   });
 };
 
@@ -21,7 +25,17 @@ const startCluster = () => {
     cluster.fork();
   }
 
-  cluster.on("exit", () => {
+  logger.info("Primary process bootstrapped cluster", {
+    pid: process.pid,
+    workers: appConfig.runtime.workerCount,
+  });
+
+  cluster.on("exit", (worker, code, signal) => {
+    logger.warn("Worker exited, respawning replacement", {
+      workerPid: worker.process.pid,
+      code,
+      signal,
+    });
     cluster.fork();
   });
 };
@@ -36,6 +50,8 @@ const bootstrap = async () => {
 };
 
 bootstrap().catch((error) => {
-  console.error("Failed to start service", error);
+  logger.error("Failed to start service", {
+    error: error instanceof Error ? error.message : String(error),
+  });
   process.exit(1);
 });
